@@ -1,53 +1,53 @@
 package com.shravani.ticketbooking.service;
 
 import com.shravani.ticketbooking.model.Event;
+import com.shravani.ticketbooking.repository.EventRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class EventService {
 
-    private final List<Event> events = new ArrayList<>();
-    private long nextId = 3;
+    private final EventRepository eventRepository;
 
-    public EventService() {
-        events.add(new Event(1L, "Leo", "MOVIE", "Hyderabad", "Telugu"));
-        events.add(new Event(2L, "Coldplay Live", "CONCERT", "Mumbai", "English"));
+    public EventService(EventRepository eventRepository) {
+        this.eventRepository = eventRepository;
     }
 
     public List<Event> getAllEvents() {
-        return events;
+        return eventRepository.findAll();
     }
 
     public Optional<Event> getEventById(Long id) {
-        return events.stream()
-                .filter(e -> e.id().equals(id))
-                .findFirst();
+        return eventRepository.findById(id);
     }
 
     public Event createEvent(Event event) {
-        Event created = new Event(nextId++, event.title(), event.category(),
-                event.city(), event.language());
-        events.add(created);
-        return created;
+        event.setId(null);
+        return eventRepository.save(event);
     }
 
     public Optional<Event> updateEvent(Long id, Event updated) {
-        for (int i = 0; i < events.size(); i++) {
-            if (events.get(i).id().equals(id)) {
-                Event replaced = new Event(id, updated.title(), updated.category(),
-                        updated.city(), updated.language());
-                events.set(i, replaced);
-                return Optional.of(replaced);
-            }
-        }
-        return Optional.empty();
+        return eventRepository.findById(id).map(existing -> {
+            existing.setTitle(updated.getTitle());
+            existing.setCategory(updated.getCategory());
+            existing.setCity(updated.getCity());
+            existing.setLanguage(updated.getLanguage());
+            return eventRepository.save(existing);
+        });
     }
 
     public boolean deleteEvent(Long id) {
-        return events.removeIf(e -> e.id().equals(id));
+        if (eventRepository.existsById(id)) {
+            eventRepository.deleteById(id);
+            return true;
+        }
+        return false;
+    }
+    public List<Event> createEvents(List<Event> events) {
+        events.forEach(e -> e.setId(null));
+        return eventRepository.saveAll(events);
     }
 }

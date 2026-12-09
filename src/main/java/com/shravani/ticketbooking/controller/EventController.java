@@ -57,4 +57,8 @@ public class EventController {
         }
         return ResponseEntity.notFound().build();
     }
+    @PostMapping("/bulk")
+    public ResponseEntity<List<Event>> createEvents(@RequestBody List<Event> events) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvents(events));
+    }
 }
