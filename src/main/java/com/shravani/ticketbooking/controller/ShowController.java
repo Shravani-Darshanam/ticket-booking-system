@@ -1,8 +1,8 @@
 package com.shravani.ticketbooking.controller;
 
 import com.shravani.ticketbooking.dto.CreateShowRequest;
-import com.shravani.ticketbooking.model.Show;
-import com.shravani.ticketbooking.model.ShowSeat;
+import com.shravani.ticketbooking.dto.ShowResponse;
+import com.shravani.ticketbooking.dto.ShowSeatResponse;
 import com.shravani.ticketbooking.service.ShowService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,12 +26,12 @@ public class ShowController {
     }
 
     @GetMapping
-    public List<Show> getAllShows() {
+    public List<ShowResponse> getAllShows() {
         return showService.getAllShows();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Show> getShowById(@PathVariable Long id) {
+    public ResponseEntity<ShowResponse> getShowById(@PathVariable Long id) {
         return showService.getShowById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -57,12 +57,12 @@ public class ShowController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Venue has no seats. Generate seats first.");
         }
-        Show created = showService.createShow(request);
+        ShowResponse created = showService.createShow(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/{id}/seats")
-    public ResponseEntity<List<ShowSeat>> getShowSeats(@PathVariable Long id) {
+    public ResponseEntity<List<ShowSeatResponse>> getShowSeats(@PathVariable Long id) {
         if (!showService.showExists(id)) {
             return ResponseEntity.notFound().build();
         }

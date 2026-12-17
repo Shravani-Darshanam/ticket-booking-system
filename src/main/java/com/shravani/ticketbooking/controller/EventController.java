@@ -1,6 +1,7 @@
 package com.shravani.ticketbooking.controller;
 
-import com.shravani.ticketbooking.model.Event;
+import com.shravani.ticketbooking.dto.EventRequest;
+import com.shravani.ticketbooking.dto.EventResponse;
 import com.shravani.ticketbooking.service.EventService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,26 +27,31 @@ public class EventController {
     }
 
     @GetMapping
-    public List<Event> getAllEvents() {
+    public List<EventResponse> getAllEvents() {
         return eventService.getAllEvents();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Event> getEventById(@PathVariable Long id) {
+    public ResponseEntity<EventResponse> getEventById(@PathVariable Long id) {
         return eventService.getEventById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<Event> createEvent(@RequestBody Event event) {
-        Event created = eventService.createEvent(event);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<EventResponse> createEvent(@RequestBody EventRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvent(request));
+    }
+
+    @PostMapping("/bulk")
+    public ResponseEntity<List<EventResponse>> createEvents(@RequestBody List<EventRequest> requests) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvents(requests));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Event> updateEvent(@PathVariable Long id, @RequestBody Event event) {
-        return eventService.updateEvent(id, event)
+    public ResponseEntity<EventResponse> updateEvent(@PathVariable Long id,
+                                                     @RequestBody EventRequest request) {
+        return eventService.updateEvent(id, request)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -56,9 +62,5 @@ public class EventController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.notFound().build();
-    }
-    @PostMapping("/bulk")
-    public ResponseEntity<List<Event>> createEvents(@RequestBody List<Event> events) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(eventService.createEvents(events));
     }
 }

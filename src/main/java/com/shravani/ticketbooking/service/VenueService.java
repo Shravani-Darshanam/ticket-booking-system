@@ -1,5 +1,10 @@
 package com.shravani.ticketbooking.service;
 
+import com.shravani.ticketbooking.dto.SeatResponse;
+import com.shravani.ticketbooking.dto.VenueRequest;
+import com.shravani.ticketbooking.dto.VenueResponse;
+import com.shravani.ticketbooking.mappers.SeatMapper;
+import com.shravani.ticketbooking.mappers.VenueMapper;
 import com.shravani.ticketbooking.model.Seat;
 import com.shravani.ticketbooking.model.SeatType;
 import com.shravani.ticketbooking.model.Venue;
@@ -23,17 +28,19 @@ public class VenueService {
         this.seatRepository = seatRepository;
     }
 
-    public List<Venue> getAllVenues() {
-        return venueRepository.findAll();
+    public List<VenueResponse> getAllVenues() {
+        return venueRepository.findAll().stream()
+                .map(VenueMapper::toResponse)
+                .toList();
     }
 
-    public Optional<Venue> getVenueById(Long id) {
-        return venueRepository.findById(id);
+    public Optional<VenueResponse> getVenueById(Long id) {
+        return venueRepository.findById(id).map(VenueMapper::toResponse);
     }
 
-    public Venue createVenue(Venue venue) {
-        venue.setId(null);
-        return venueRepository.save(venue);
+    public VenueResponse createVenue(VenueRequest request) {
+        Venue saved = venueRepository.save(VenueMapper.toEntity(request));
+        return VenueMapper.toResponse(saved);
     }
 
     public boolean venueExists(Long id) {
@@ -44,12 +51,14 @@ public class VenueService {
         return seatRepository.existsByVenueId(venueId);
     }
 
-    public List<Seat> getSeats(Long venueId) {
-        return seatRepository.findByVenueId(venueId);
+    public List<SeatResponse> getSeats(Long venueId) {
+        return seatRepository.findByVenueId(venueId).stream()
+                .map(SeatMapper::toResponse)
+                .toList();
     }
 
     @Transactional
-    public List<Seat> generateSeats(Long venueId, int rows, int seatsPerRow) {
+    public List<SeatResponse> generateSeats(Long venueId, int rows, int seatsPerRow) {
         Venue venue = venueRepository.findById(venueId).orElseThrow();
 
         List<Seat> seats = new ArrayList<>();
@@ -64,6 +73,8 @@ public class VenueService {
                 seats.add(seat);
             }
         }
-        return seatRepository.saveAll(seats);
+        return seatRepository.saveAll(seats).stream()
+                .map(SeatMapper::toResponse)
+                .toList();
     }
 }

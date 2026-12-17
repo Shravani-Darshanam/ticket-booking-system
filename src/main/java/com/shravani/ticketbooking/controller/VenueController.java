@@ -1,7 +1,8 @@
 package com.shravani.ticketbooking.controller;
 
-import com.shravani.ticketbooking.model.Seat;
-import com.shravani.ticketbooking.model.Venue;
+import com.shravani.ticketbooking.dto.SeatResponse;
+import com.shravani.ticketbooking.dto.VenueRequest;
+import com.shravani.ticketbooking.dto.VenueResponse;
 import com.shravani.ticketbooking.service.VenueService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,21 +27,20 @@ public class VenueController {
     }
 
     @GetMapping
-    public List<Venue> getAllVenues() {
+    public List<VenueResponse> getAllVenues() {
         return venueService.getAllVenues();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Venue> getVenueById(@PathVariable Long id) {
+    public ResponseEntity<VenueResponse> getVenueById(@PathVariable Long id) {
         return venueService.getVenueById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<Venue> createVenue(@RequestBody Venue venue) {
-        Venue created = venueService.createVenue(venue);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    public ResponseEntity<VenueResponse> createVenue(@RequestBody VenueRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(venueService.createVenue(request));
     }
 
     @PostMapping("/{id}/seats/generate")
@@ -58,12 +58,12 @@ public class VenueController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Seats have already been generated for this venue");
         }
-        List<Seat> seats = venueService.generateSeats(id, rows, seatsPerRow);
+        List<SeatResponse> seats = venueService.generateSeats(id, rows, seatsPerRow);
         return ResponseEntity.status(HttpStatus.CREATED).body(seats);
     }
 
     @GetMapping("/{id}/seats")
-    public ResponseEntity<List<Seat>> getSeats(@PathVariable Long id) {
+    public ResponseEntity<List<SeatResponse>> getSeats(@PathVariable Long id) {
         if (!venueService.venueExists(id)) {
             return ResponseEntity.notFound().build();
         }

@@ -1,5 +1,8 @@
 package com.shravani.ticketbooking.service;
 
+import com.shravani.ticketbooking.dto.EventRequest;
+import com.shravani.ticketbooking.dto.EventResponse;
+import com.shravani.ticketbooking.mappers.EventMapper;
 import com.shravani.ticketbooking.model.Event;
 import com.shravani.ticketbooking.repository.EventRepository;
 import org.springframework.stereotype.Service;
@@ -16,26 +19,32 @@ public class EventService {
         this.eventRepository = eventRepository;
     }
 
-    public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+    public List<EventResponse> getAllEvents() {
+        return eventRepository.findAll().stream()
+                .map(EventMapper::toResponse)
+                .toList();
     }
 
-    public Optional<Event> getEventById(Long id) {
-        return eventRepository.findById(id);
+    public Optional<EventResponse> getEventById(Long id) {
+        return eventRepository.findById(id).map(EventMapper::toResponse);
     }
 
-    public Event createEvent(Event event) {
-        event.setId(null);
-        return eventRepository.save(event);
+    public EventResponse createEvent(EventRequest request) {
+        Event saved = eventRepository.save(EventMapper.toEntity(request));
+        return EventMapper.toResponse(saved);
     }
 
-    public Optional<Event> updateEvent(Long id, Event updated) {
+    public List<EventResponse> createEvents(List<EventRequest> requests) {
+        List<Event> events = requests.stream().map(EventMapper::toEntity).toList();
+        return eventRepository.saveAll(events).stream()
+                .map(EventMapper::toResponse)
+                .toList();
+    }
+
+    public Optional<EventResponse> updateEvent(Long id, EventRequest request) {
         return eventRepository.findById(id).map(existing -> {
-            existing.setTitle(updated.getTitle());
-            existing.setCategory(updated.getCategory());
-            existing.setCity(updated.getCity());
-            existing.setLanguage(updated.getLanguage());
-            return eventRepository.save(existing);
+            EventMapper.updateEntity(existing, request);
+            return EventMapper.toResponse(eventRepository.save(existing));
         });
     }
 
@@ -45,9 +54,5 @@ public class EventService {
             return true;
         }
         return false;
-    }
-    public List<Event> createEvents(List<Event> events) {
-        events.forEach(e -> e.setId(null));
-        return eventRepository.saveAll(events);
     }
 }

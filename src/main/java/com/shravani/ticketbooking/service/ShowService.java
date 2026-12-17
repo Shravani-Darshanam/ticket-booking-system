@@ -1,6 +1,9 @@
 package com.shravani.ticketbooking.service;
 
 import com.shravani.ticketbooking.dto.CreateShowRequest;
+import com.shravani.ticketbooking.dto.ShowResponse;
+import com.shravani.ticketbooking.dto.ShowSeatResponse;
+import com.shravani.ticketbooking.mappers   .ShowMapper;
 import com.shravani.ticketbooking.model.Event;
 import com.shravani.ticketbooking.model.Seat;
 import com.shravani.ticketbooking.model.Show;
@@ -40,12 +43,14 @@ public class ShowService {
         this.seatRepository = seatRepository;
     }
 
-    public List<Show> getAllShows() {
-        return showRepository.findAll();
+    public List<ShowResponse> getAllShows() {
+        return showRepository.findAll().stream()
+                .map(ShowMapper::toShowResponse)
+                .toList();
     }
 
-    public Optional<Show> getShowById(Long id) {
-        return showRepository.findById(id);
+    public Optional<ShowResponse> getShowById(Long id) {
+        return showRepository.findById(id).map(ShowMapper::toShowResponse);
     }
 
     public boolean showExists(Long id) {
@@ -64,12 +69,14 @@ public class ShowService {
         return seatRepository.existsByVenueId(venueId);
     }
 
-    public List<ShowSeat> getShowSeats(Long showId) {
-        return showSeatRepository.findByShowIdOrderBySeatRowLabelAscSeatSeatNumberAsc(showId);
+    public List<ShowSeatResponse> getShowSeats(Long showId) {
+        return showSeatRepository.findByShowIdOrderBySeatRowLabelAscSeatSeatNumberAsc(showId).stream()
+                .map(ShowMapper::toShowSeatResponse)
+                .toList();
     }
 
     @Transactional
-    public Show createShow(CreateShowRequest request) {
+    public ShowResponse createShow(CreateShowRequest request) {
         Event event = eventRepository.findById(request.eventId()).orElseThrow();
         Venue venue = venueRepository.findById(request.venueId()).orElseThrow();
 
@@ -91,6 +98,6 @@ public class ShowService {
         }
         showSeatRepository.saveAll(showSeats);
 
-        return savedShow;
+        return ShowMapper.toShowResponse(savedShow);
     }
 }
