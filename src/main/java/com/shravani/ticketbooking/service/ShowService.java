@@ -3,7 +3,9 @@ package com.shravani.ticketbooking.service;
 import com.shravani.ticketbooking.dto.CreateShowRequest;
 import com.shravani.ticketbooking.dto.ShowResponse;
 import com.shravani.ticketbooking.dto.ShowSeatResponse;
-import com.shravani.ticketbooking.mappers   .ShowMapper;
+import com.shravani.ticketbooking.exception.ConflictException;
+import com.shravani.ticketbooking.exception.ResourceNotFoundException;
+import com.shravani.ticketbooking.mappers.ShowMapper;
 import com.shravani.ticketbooking.model.Event;
 import com.shravani.ticketbooking.model.Seat;
 import com.shravani.ticketbooking.model.Show;
@@ -15,15 +17,18 @@ import com.shravani.ticketbooking.repository.SeatRepository;
 import com.shravani.ticketbooking.repository.ShowRepository;
 import com.shravani.ticketbooking.repository.ShowSeatRepository;
 import com.shravani.ticketbooking.repository.VenueRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ShowService {
+
+    private static final Logger log = LoggerFactory.getLogger(ShowService.class);
 
     private final ShowRepository showRepository;
     private final ShowSeatRepository showSeatRepository;
@@ -49,27 +54,25 @@ public class ShowService {
                 .toList();
     }
 
-    public Optional<ShowResponse> getShowById(Long id) {
-        return showRepository.findById(id).map(ShowMapper::toShowResponse);
+    public ShowResponse getShowById(Long id) {
+        Show show = showRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Show not found with id " + id));
+        return ShowMapper.toShowResponse(show);
     }
 
-    public boolean showExists(Long id) {
-        return showRepository.existsById(id);
-    }
-
-    public boolean eventExists(Long eventId) {
-        return eventRepository.existsById(eventId);
-    }
-
-    public boolean venueExists(Long venueId) {
-        return venueRepository.existsById(venueId);
-    }
-
-    public boolean venueHasSeats(Long venueId) {
-        return seatRepository.existsByVenueId(venueId);
+    public List<ShowResponse> getShowsByEvent(Long eventId) {
+        if (!eventRepository.existsById(eventId)) {
+            throw new ResourceNotFoundException("Event not found with id " + eventId);
+        }
+        return showRepository.findByEventIdOrderByStartTimeAsc(eventId).stream()
+                .map(ShowMapper::toShowResponse)
+                .toList();
     }
 
     public List<ShowSeatResponse> getShowSeats(Long showId) {
+        if (!showRepository.existsById(showId)) {
+            throw new ResourceNotFoundException("Show not found with id " + showId);
+        }
         return showSeatRepository.findByShowIdOrderBySeatRowLabelAscSeatSeatNumberAsc(showId).stream()
                 .map(ShowMapper::toShowSeatResponse)
                 .toList();
@@ -77,8 +80,17 @@ public class ShowService {
 
     @Transactional
     public ShowResponse createShow(CreateShowRequest request) {
-        Event event = eventRepository.findById(request.eventId()).orElseThrow();
-        Venue venue = venueRepository.findById(request.venueId()).orElseThrow();
+        Event event = eventRepository.findById(request.eventId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Event not found with id " + request.eventId()));
+        Venue venue = venueRepository.findById(request.venueId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Venue not found with id " + request.venueId()));
+
+        List<Seat> seats = seatRepository.findByVenueId(venue.getId());
+        if (seats.isEmpty()) {
+            throw new ConflictException("Venue has no seats. Generate seats first.");
+        }
 
         Show show = new Show();
         show.setEvent(event);
@@ -87,7 +99,6 @@ public class ShowService {
         show.setPrice(request.price());
         Show savedShow = showRepository.save(show);
 
-        List<Seat> seats = seatRepository.findByVenueId(venue.getId());
         List<ShowSeat> showSeats = new ArrayList<>();
         for (Seat seat : seats) {
             ShowSeat showSeat = new ShowSeat();
@@ -98,6 +109,8 @@ public class ShowService {
         }
         showSeatRepository.saveAll(showSeats);
 
+        log.info("Show created: id={}, eventId={}, venueId={}, seats={}",
+                savedShow.getId(), event.getId(), venue.getId(), showSeats.size());
         return ShowMapper.toShowResponse(savedShow);
     }
 }
